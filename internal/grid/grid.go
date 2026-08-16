@@ -1,7 +1,10 @@
 // Package grid puts the reserve's grid cells onto the bands of the map legend.
 //
 // Offsets are measured from the centre stake, so a cell west of the stake or
-// south of it has a negative offset.
+// south of it has a negative offset. Go's % keeps the sign of its left operand,
+// which means the remainder of a negative offset is negative too; a remainder
+// used as an index into the legend therefore has to be brought back into range
+// first.
 package grid
 
 import (
@@ -35,9 +38,15 @@ func BandNames() []string {
 // BandOf works out which band of the legend an offset falls in.
 //
 // The offset is divided by the width of a band and the remainder taken over the
-// number of bands, which keeps the answer inside the legend.
+// number of bands. A negative offset gives a negative remainder, so the result is
+// brought back into 0..BandCount-1 before it is handed out: it is used straight
+// away as an index into the legend.
 func BandOf(offsetM int) int {
-	return (offsetM / model.BandStep) % model.BandCount
+	band := (offsetM / model.BandStep) % model.BandCount
+	if band < 0 {
+		band += model.BandCount
+	}
+	return band
 }
 
 // BandName returns what the legend calls the band an offset falls in.
